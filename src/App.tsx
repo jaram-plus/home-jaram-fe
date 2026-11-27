@@ -9,6 +9,7 @@ import { RequireAdmin } from '@/features/admin/RequireAdmin';
 import ProfilePage from '@/features/profile/ProfilePage';
 import { ReregisterNotice } from '@/features/profile/ReregisterNotice';
 import { SessionSync } from '@/features/profile/SessionSync';
+import NotificationsPage from '@/features/notifications/NotificationsPage';
 import ErrorPage from '@/features/error/ErrorPage';
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/seminar" element={<SeminarPage />} />
         <Route path="/study" element={<StudyPage />} />
         <Route path="/admin/*" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/403" element={<ErrorPage code={403} />} />
         <Route path="*" element={<ErrorPage code={404} />} />
