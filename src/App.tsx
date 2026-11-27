@@ -9,6 +9,7 @@ import { RequireAdmin } from '@/features/admin/RequireAdmin';
 import ProfilePage from '@/features/profile/ProfilePage';
 import { ReregisterNotice } from '@/features/profile/ReregisterNotice';
 import { SessionSync } from '@/features/profile/SessionSync';
+import { NotificationStream } from '@/features/notifications/NotificationStream';
 import NotificationsPage from '@/features/notifications/NotificationsPage';
 import ErrorPage from '@/features/error/ErrorPage';
 
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="*" element={<ErrorPage code={404} />} />
       </Routes>
       <SessionSync />
+      <NotificationStream />
       <ReregisterNotice />
     </>
   );
