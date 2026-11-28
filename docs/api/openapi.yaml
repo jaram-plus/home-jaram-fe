@@ -1744,6 +1744,9 @@ components:
             - seminar.created
             - seminar.reminder
             - seminar.started
+            - study.creation.requested
+            - study.opened
+            - study.application.requested
             - study.application.approved
             - study.application.rejected
         title: { type: string }
