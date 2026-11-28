@@ -4,6 +4,7 @@ import { Button, Card } from '@/design-system';
 import { useAuthStore } from '@/shared/auth/auth.store';
 import { Header } from '@/shared/ui/Header';
 import { useMarkNotificationRead, useNotificationPage } from './notifications.queries';
+import { NotificationPushSettings } from './NotificationPushSettings';
 import './notifications.css';
 
 const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
@@ -28,6 +29,7 @@ function NotificationInbox() {
       <Header />
       <main className="notification-inbox">
         <h1>알림함</h1>
+        <NotificationPushSettings />
         {notifications.isPending && <p role="status">알림을 불러오는 중입니다.</p>}
         {notifications.isError && (
           <div role="alert">
