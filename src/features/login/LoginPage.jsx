@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import './login.css';
 import { jaramMark } from './login.assets';
 import { useForm } from './useForm';
@@ -19,6 +19,20 @@ import {
   ResetDoneView,
 } from './views';
 
+function loginDestination(redirect) {
+  if (!redirect?.startsWith('/') || redirect.startsWith('//')) return '/';
+
+  try {
+    const { origin, pathname, search, hash } = new URL(redirect, window.location.origin);
+    if (origin === window.location.origin && !pathname.startsWith('//')) {
+      return pathname + search + hash;
+    }
+  } catch {
+    // Malformed redirect URLs fall back to the home page.
+  }
+  return '/';
+}
+
 /**
  * JARAM auth page — login, membership application (officer approval), and
  * password reset, as a single-route view machine.
@@ -32,6 +46,7 @@ import {
  */
 export default function LoginPage({ initialView = 'login' }) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [view, setView] = useState(initialView); // login | signup | signup2 | signupDone | reset | resetSent | resetNew | resetDone
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState('');
@@ -47,8 +62,7 @@ export default function LoginPage({ initialView = 'login' }) {
   const newPw = useForm({ pw: '', pw2: '' });
 
   const loginMutation = useLoginMutation({
-    // 로그인 성공 → 홈으로 이동. replace로 뒤로가기 시 로그인 화면이 다시 뜨지 않게 한다.
-    onSuccess: () => navigate('/', { replace: true }),
+    onSuccess: () => navigate(loginDestination(searchParams.get('redirect')), { replace: true }),
     onError: (err) => setFormError(LOGIN_ERROR[err && err.code] || LOGIN_ERROR.SERVER),
   });
 

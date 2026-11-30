@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import './study.css';
 import { Button } from '@/design-system';
 import { useAuthStore } from '@/shared/auth/auth.store';
@@ -81,8 +81,12 @@ function SignInPrompt() {
  */
 export default function StudyPage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedStudyId = searchParams.get('manage');
 
-  const [view, setView] = useState('browse'); // browse | mine
+  const [selectedView, setView] = useState('browse');
+  const view = requestedStudyId ? 'mine' : selectedView;
   const [filter, setFilter] = useState('all'); // all | recruiting | ongoing
 
   const [detailStudy, setDetailStudy] = useState(null);  // 읽기 전용 상세 모달
@@ -106,7 +110,14 @@ export default function StudyPage() {
     toastTimer.current = setTimeout(() => setToast(null), 2800);
   }, []);
 
-  const go = useCallback((next) => setView(next), []);
+  function go(next) {
+    setView(next);
+    if (requestedStudyId) {
+      const params = new URLSearchParams(searchParams);
+      params.delete('manage');
+      setSearchParams(params, { replace: true });
+    }
+  }
 
   // --- server state ---
   const studiesQ = useStudies();
@@ -123,6 +134,11 @@ export default function StudyPage() {
     () => toMyStudyItems(myActivityQ.data, studiesQ.data?.items ?? []),
     [myActivityQ.data, studiesQ.data],
   );
+  const requestedStudy = requestedStudyId && isAuthenticated && myActivityQ.isSuccess
+    ? myItems.find((item) => item.id === requestedStudyId
+        && item.relation === 'LEADER' && item.status === 'RECRUITING')
+    : null;
+  const managedStudy = requestedStudyId ? requestedStudy : managing;
 
   const applyM = useApplyStudy({
     onSuccess: () => { setApplyStudy(null); showToast(TOAST.applied); },
@@ -161,6 +177,11 @@ export default function StudyPage() {
       return;
     }
     createM.mutate(toCreatePayload(createForm.values));
+  }
+
+  if (requestedStudyId && !isAuthenticated) {
+    const redirect = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/login?redirect=${redirect}`} replace />;
   }
 
   return (
@@ -208,13 +229,18 @@ export default function StudyPage() {
           ) : myActivityQ.isError ? (
             <Notice>내 스터디를 불러오지 못했습니다.</Notice>
           ) : (
-            <MyStudyView
-              items={myItems}
-              onManage={setManaging}
-              onAttendance={setViewingAttendance}
-              onDelete={setDeleting}
-              onBrowse={() => go('browse')}
-            />
+            <>
+              {requestedStudyId && !requestedStudy && (
+                <Notice>이 스터디의 신청 관리 화면을 열 수 없습니다.</Notice>
+              )}
+              <MyStudyView
+                items={myItems}
+                onManage={(study) => { go('mine'); setManaging(study); }}
+                onAttendance={setViewingAttendance}
+                onDelete={setDeleting}
+                onBrowse={() => go('browse')}
+              />
+            </>
           )
         )}
       </section>
@@ -248,10 +274,11 @@ export default function StudyPage() {
         />
       )}
 
-      {managing && (
+      {isAuthenticated && managedStudy && (
         <ManageStudyModal
-          study={managing}
-          onClose={() => setManaging(null)}
+          key={managedStudy.id}
+          study={managedStudy}
+          onClose={() => { setManaging(null); go('mine'); }}
           onToast={showToast}
         />
       )}

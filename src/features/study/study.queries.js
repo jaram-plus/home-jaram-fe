@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuthStore } from '@/shared/auth/auth.store';
 import * as api from './study.api';
 
 /**
@@ -36,7 +37,8 @@ export function useStudyDetail(studyId, enabled = true) {
 
 /** 로그인 전에는 부르지 않는다 — 401 을 받으면 안내 대신 에러 문구가 뜬다. */
 export function useMyActivity(enabled = true) {
-  return useQuery({ queryKey: studyKeys.my, queryFn: api.listMyActivity, enabled });
+  const sessionVersion = useAuthStore((s) => s.sessionVersion);
+  return useQuery({ queryKey: [...studyKeys.my, sessionVersion], queryFn: api.listMyActivity, enabled });
 }
 
 // 성공 후 무효화할 쿼리 키를 받아 useMutation을 만든다.
@@ -83,8 +85,9 @@ export function useRemoveMember(studyId, options) {
 
 /** studyId 가 없으면 돌지 않는다 — 모달이 닫혀 있을 때 부르지 않기 위해서다. */
 export function useStudyApplicants(studyId) {
+  const sessionVersion = useAuthStore((s) => s.sessionVersion);
   return useQuery({
-    queryKey: studyKeys.applicantsOf(studyId),
+    queryKey: [...studyKeys.applicantsOf(studyId), sessionVersion],
     queryFn: () => api.listStudyApplicants({ studyId }),
     enabled: !!studyId,
   });

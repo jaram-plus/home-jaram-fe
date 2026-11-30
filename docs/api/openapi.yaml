@@ -1556,17 +1556,25 @@ paths:
       tags: [notification]
       summary: 내 알림 변경 구독 (SSE)
       description: >-
-        알림 저장이 커밋된 뒤 수신자에게 notifications.changed 이벤트를 전달한다.
-        data는 알림 UUID를 id로 담은 JSON 객체다.
-        화면은 최초 연결 및 재연결 직후 목록과 미읽음 개수를 다시 조회하며, 변경 이벤트를 받으면 카운트와 목록을 갱신한다.
+        새 알림 저장이 커밋된 뒤 수신자에게 notifications.changed 이벤트를 전달한다. 개별 읽음 처리는 SSE 이벤트를 발행하지 않는다.
+        data는 알림 UUID를 id로 담은 JSON 객체다. 최초 연결 시 connected 주석을 보내며 서버 연결 제한 시간은 60초다.
+        이벤트를 재전송하지 않으므로 화면은 최초 연결 및 재연결 직후 목록과 미읽음 개수를 다시 조회한다.
+        변경 이벤트를 받으면 카운트와 목록을 갱신한다.
       security: [{ bearerAuth: [] }]
       responses:
         '200':
           description: 알림 변경 스트림. 예시의 빈 줄은 이벤트 구분자다.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+            X-Accel-Buffering:
+              schema: { type: string, const: 'no' }
           content:
             text/event-stream:
               schema: { type: string }
               example: |+
+                :connected
+
                 event: notifications.changed
                 data: {"id":"8208d726-9f2d-41f2-9036-12d65cd9cab0"}
 
@@ -1586,6 +1594,12 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/NotificationPushPublicKey' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '503':
+          description: 웹 푸시 VAPID 설정을 사용할 수 없음 (code=SERVER)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              example: { code: SERVER, message: 웹 푸시 설정을 사용할 수 없습니다., fieldErrors: null }
         '5XX': { $ref: '#/components/responses/ServerError' }
 
   /api/notifications/push/subscriptions:
@@ -1783,7 +1797,7 @@ components:
       type: object
       required: [publicKey]
       properties:
-        publicKey: { type: string, pattern: '^[A-Za-z0-9_-]+$', description: 패딩 없는 Base64URL 공개 키 }
+        publicKey: { type: string, pattern: '^[A-Za-z0-9_-]{87}$', description: 패딩 없는 Base64URL 형식의 비압축 P-256 공개 키 }
     NotificationPushSubscriptionRequest:
       type: object
       required: [endpoint, keys]
@@ -1792,6 +1806,7 @@ components:
           type: string
           format: uri
           pattern: '^https://'
+          maxLength: 2048
           description: 브라우저가 발급한 지원 푸시 서비스의 HTTPS endpoint
         expirationTime:
           type: [integer, 'null']
@@ -1802,8 +1817,8 @@ components:
           type: object
           required: [p256dh, auth]
           properties:
-            p256dh: { type: string, pattern: '^[A-Za-z0-9_-]+$', description: 패딩 없는 Base64URL 공개 키 }
-            auth: { type: string, pattern: '^[A-Za-z0-9_-]+$', description: 패딩 없는 Base64URL 인증 시크릿 }
+            p256dh: { type: string, pattern: '^[A-Za-z0-9_-]{87}$', description: 패딩 없는 Base64URL 형식의 비압축 P-256 공개 키 }
+            auth: { type: string, pattern: '^[A-Za-z0-9_-]{22}$', description: 패딩 없는 Base64URL 인증 시크릿 }
     NotificationPushSubscriptionResponse:
       type: object
       required: [id]
