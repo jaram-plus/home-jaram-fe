@@ -29,7 +29,12 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
     const existing = windows.find((client) => client.url === url);
-    if (existing) return existing.focus();
+    if (existing) {
+      await existing.focus().catch(() => null);
+      // Client.url can still be the document's initial URL after an in-app navigation.
+      const destination = await existing.navigate(url).catch(() => null);
+      if (destination) return;
+    }
     return clients.openWindow(url);
   })());
 });
