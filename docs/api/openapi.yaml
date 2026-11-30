@@ -1748,7 +1748,7 @@ components:
     # ── 알림 ──
     NotificationItem:
       type: object
-      required: [id, type, title, message, targetPath, resourceId, createdAt, readAt]
+      required: [id, type, title, message, targetPath, resourceId, createdAt, readAt, signupApproved]
       properties:
         id: { type: string, format: uuid }
         type:
@@ -1769,6 +1769,7 @@ components:
         resourceId: { type: string, description: 이동할 화면의 대상 ID }
         createdAt: { type: string, format: date-time, description: 알림함에 저장된 UTC 시각 }
         readAt: { type: [string, 'null'], format: date-time, description: 최초 읽음 UTC 시각. null이면 미읽음. }
+        signupApproved: { type: boolean, description: 가입 신청 알림에 연결된 신청의 승인 완료 여부 }
       example:
         id: 8208d726-9f2d-41f2-9036-12d65cd9cab0
         type: study.application.approved
@@ -1778,6 +1779,7 @@ components:
         resourceId: study-id
         createdAt: '2026-11-26T06:00:00Z'
         readAt: null
+        signupApproved: false
     NotificationPage:
       type: object
       required: [items, page, size, totalElements]

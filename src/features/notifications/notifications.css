@@ -57,12 +57,27 @@
   outline-offset: 3px;
 }
 
-.notification-inbox__link:hover h2 {
+.notification-inbox__link:hover h2,
+.notification-inbox__item:has(.notification-inbox__read-action:hover) h2 {
   text-decoration: underline;
 }
 
 .notification-inbox__item {
   overflow-wrap: anywhere;
+}
+
+.notification-inbox__read-action {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.notification-inbox__read-action:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -3px;
 }
 
 .notification-inbox__item h2 {
@@ -86,6 +101,10 @@
 
 .notification-inbox__unread {
   color: var(--brand);
+  font-weight: var(--w-bold);
+}
+
+.notification-inbox__completed {
   font-weight: var(--w-bold);
 }
 

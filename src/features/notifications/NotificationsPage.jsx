@@ -66,21 +66,28 @@ function NotificationInbox() {
           <ul className="notification-inbox__list">
             {data.items.map((item) => (
               <li key={item.id}>
-                <Link
-                  className="notification-inbox__link"
-                  to={item.targetPath}
-                  onClick={(event) => openNotification(event, item)}
-                  onAuxClick={(event) => { if (event.button === 1) openNotification(event, item); }}
-                >
-                  <Card className="notification-inbox__item" style={{ padding: 'var(--space-4)' }}>
-                    <div className="notification-inbox__meta">
-                      {item.readAt === null && <span className="notification-inbox__unread">읽지 않은 알림</span>}
-                      <time dateTime={item.createdAt}>{dateFormat.format(new Date(item.createdAt))}</time>
-                    </div>
-                    <h2>{item.title}</h2>
-                    <p>{item.message}</p>
-                  </Card>
-                </Link>
+                {item.signupApproved ? (
+                  <NotificationCard item={item}>
+                    {item.readAt === null && (
+                      <button
+                        type="button"
+                        className="notification-inbox__read-action"
+                        aria-label={`${item.title}, 승인 완료 알림 읽기`}
+                        aria-disabled={markRead.isPending}
+                        onClick={() => { if (!markRead.isPending) markRead.mutate(item.id); }}
+                      />
+                    )}
+                  </NotificationCard>
+                ) : (
+                  <Link
+                    className="notification-inbox__link"
+                    to={item.targetPath}
+                    onClick={(event) => openNotification(event, item)}
+                    onAuxClick={(event) => { if (event.button === 1) openNotification(event, item); }}
+                  >
+                    <NotificationCard item={item} />
+                  </Link>
+                )}
                 {markRead.isError && markRead.variables === item.id && (
                   <p role="alert">읽음 처리에 실패했습니다. 알림을 다시 눌러 주세요.</p>
                 )}
@@ -101,5 +108,20 @@ function NotificationInbox() {
         )}
       </main>
     </>
+  );
+}
+
+function NotificationCard({ item, children }) {
+  return (
+    <Card className="notification-inbox__item" style={{ padding: 'var(--space-4)' }}>
+      <div className="notification-inbox__meta">
+        {item.readAt === null && <span className="notification-inbox__unread">읽지 않은 알림</span>}
+        {item.signupApproved && <span className="notification-inbox__completed">승인 완료</span>}
+        <time dateTime={item.createdAt}>{dateFormat.format(new Date(item.createdAt))}</time>
+      </div>
+      <h2>{item.title}</h2>
+      <p>{item.message}</p>
+      {children}
+    </Card>
   );
 }
