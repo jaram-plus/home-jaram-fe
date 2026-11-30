@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Button, Card } from '@/design-system';
 import { useAuthStore } from '@/shared/auth/auth.store';
 import { Header } from '@/shared/ui/Header';
@@ -18,11 +18,35 @@ export default function NotificationsPage() {
 }
 
 function NotificationInbox() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(0);
   const notifications = useNotificationPage(page);
   const markRead = useMarkNotificationRead();
   const data = notifications.data;
   const hasNext = data && (page + 1) * data.size < data.totalElements;
+
+  async function openNotification(event, item) {
+    if (item.readAt !== null || event.defaultPrevented) return;
+
+    if (event.button === 1 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      markRead.mutate(item.id);
+      return;
+    }
+
+    event.preventDefault();
+    if (markRead.isPending) return;
+
+    const origin = window.location.href;
+    const { sessionVersion } = useAuthStore.getState();
+    try {
+      await markRead.mutateAsync(item.id);
+    } catch {
+      return; // Keep the inbox open so the user can retry.
+    }
+    if (window.location.href === origin && useAuthStore.getState().sessionVersion === sessionVersion) {
+      navigate(item.targetPath);
+    }
+  }
 
   return (
     <>
@@ -42,30 +66,24 @@ function NotificationInbox() {
           <ul className="notification-inbox__list">
             {data.items.map((item) => (
               <li key={item.id}>
-                <Card className="notification-inbox__item" style={{ padding: 'var(--space-4)' }}>
-                  <div>
+                <Link
+                  className="notification-inbox__link"
+                  to={item.targetPath}
+                  onClick={(event) => openNotification(event, item)}
+                  onAuxClick={(event) => { if (event.button === 1) openNotification(event, item); }}
+                >
+                  <Card className="notification-inbox__item" style={{ padding: 'var(--space-4)' }}>
                     <div className="notification-inbox__meta">
-                      {item.readAt === null && <span className="notification-inbox__unread">미읽음</span>}
+                      {item.readAt === null && <span className="notification-inbox__unread">읽지 않은 알림</span>}
                       <time dateTime={item.createdAt}>{dateFormat.format(new Date(item.createdAt))}</time>
                     </div>
-                    <h2><Link to={item.targetPath}>{item.title}</Link></h2>
+                    <h2>{item.title}</h2>
                     <p>{item.message}</p>
-                    {markRead.isError && markRead.variables === item.id && (
-                      <p role="alert">읽음 처리에 실패했습니다. 다시 시도해 주세요.</p>
-                    )}
-                  </div>
-                  {item.readAt === null && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={markRead.isPending}
-                      aria-label={`${item.title} 읽음 처리`}
-                      onClick={() => markRead.mutate(item.id)}
-                    >
-                      읽음 처리
-                    </Button>
-                  )}
-                </Card>
+                  </Card>
+                </Link>
+                {markRead.isError && markRead.variables === item.id && (
+                  <p role="alert">읽음 처리에 실패했습니다. 알림을 다시 눌러 주세요.</p>
+                )}
               </li>
             ))}
           </ul>

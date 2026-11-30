@@ -9,7 +9,7 @@ export function NotificationInboxLink() {
     <NavLink
       to="/notifications"
       className="notification-inbox-link"
-      aria-label={count === undefined ? '알림함' : `알림함, 미읽음 ${count}개`}
+      aria-label={count === undefined ? '알림함' : `알림함, 읽지 않은 알림 ${count}개`}
     >
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
