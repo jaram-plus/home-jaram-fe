@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/design-system';
 import { useAuthStore } from '@/shared/auth/auth.store';
+import { NotificationInboxLink } from '@/features/notifications/NotificationInboxLink';
 import jaramMark from '@/design-system/assets/logos/jaram-mark.png';
 
 /**
@@ -40,11 +41,13 @@ export function Header({ current }) {
         style={{
           maxWidth: 'var(--container-max)',
           margin: '0 auto',
-          height: 72,
+          minHeight: 72,
           padding: '0 var(--container-pad)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          columnGap: 'var(--space-3)',
         }}
       >
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}>
@@ -53,7 +56,7 @@ export function Header({ current }) {
             자람
           </span>
         </Link>
-        <nav style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
+        <nav style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 22, rowGap: 'var(--space-1)' }}>
           {NAV.map((item) => {
             const on = item.key === current;
             const style = {
@@ -76,6 +79,7 @@ export function Header({ current }) {
               </a>
             );
           })}
+          {isAuthenticated && <NotificationInboxLink />}
           {isAuthenticated ? (
             <Link
               to="/profile"

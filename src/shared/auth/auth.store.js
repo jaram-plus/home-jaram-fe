@@ -18,12 +18,24 @@ export const useAuthStore = create(
       accessToken: null,
       user: null,
       isAuthenticated: false,
+      // 인증 세션이 바뀌면 이전 세션의 알림 캐시를 다시 사용하지 않습니다.
+      sessionVersion: 0,
       setAuth: (accessToken, user = null) =>
-        set({ accessToken, user, isAuthenticated: Boolean(accessToken) }),
+        set((state) => ({
+          accessToken,
+          user,
+          isAuthenticated: Boolean(accessToken),
+          sessionVersion: state.sessionVersion + 1,
+        })),
       // 토큰은 그대로 두고 user 만 갈아 끼운다 (features/profile/SessionSync).
       // 저장된 user 는 로그인 시점의 사진이라, 권한이 바뀌면 낡는다.
       setUser: (user) => set({ user }),
-      clear: () => set({ accessToken: null, user: null, isAuthenticated: false }),
+      clear: () => set((state) => ({
+        accessToken: null,
+        user: null,
+        isAuthenticated: false,
+        sessionVersion: state.sessionVersion + 1,
+      })),
     }),
     {
       name: 'jaram-auth',

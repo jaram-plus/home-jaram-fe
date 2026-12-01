@@ -5,6 +5,7 @@
  * invalidateQueries 합니다. 호출부는 옵션을 스프레드로 합성하세요.
  */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuthStore } from '@/shared/auth/auth.store';
 import * as api from './admin.api';
 
 export const adminKeys = {
@@ -41,12 +42,16 @@ export function useResourceList(resource, params, options = {}) {
  */
 export function useBatchSave(resource, options = {}) {
   const qc = useQueryClient();
+  const sessionVersion = useAuthStore((state) => state.sessionVersion);
   return useMutation({
     mutationFn: (payload) => api.saveBatch(resource, payload),
     ...options,
     onSettled: (data, err, vars, ctx) => {
       qc.invalidateQueries({ queryKey: ['admin', 'list', resource] });
       qc.invalidateQueries({ queryKey: adminKeys.dashboard() });
+      if (resource === 'applications') {
+        qc.invalidateQueries({ queryKey: ['notifications', sessionVersion] });
+      }
       options.onSettled?.(data, err, vars, ctx);
     },
   });
